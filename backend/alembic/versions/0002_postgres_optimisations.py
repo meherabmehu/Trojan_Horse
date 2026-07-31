@@ -76,37 +76,45 @@ BRIN_INDEXES = [
        ON sts_fill_snapshots USING BRIN (captured_at) WITH (pages_per_range = 32)""",
 ]
 
-IMMUTABILITY = """
-CREATE OR REPLACE FUNCTION nirmol_custody_immutable() RETURNS trigger AS $$
-BEGIN
-    RAISE EXCEPTION 'custody_events is append-only; % is not permitted', TG_OP;
-END;
-$$ LANGUAGE plpgsql;
+# asyncpg sends each statement as a prepared statement, which accepts exactly
+# one command. Every item below must therefore stay a single SQL statement.
+IMMUTABILITY = [
+    """
+    CREATE OR REPLACE FUNCTION nirmol_custody_immutable() RETURNS trigger AS $$
+    BEGIN
+        RAISE EXCEPTION 'custody_events is append-only; % is not permitted', TG_OP;
+    END;
+    $$ LANGUAGE plpgsql
+    """,
+    "DROP TRIGGER IF EXISTS trg_custody_immutable ON custody_events",
+    """
+    CREATE TRIGGER trg_custody_immutable
+        BEFORE UPDATE OR DELETE ON custody_events
+        FOR EACH ROW EXECUTE FUNCTION nirmol_custody_immutable()
+    """,
+]
 
-DROP TRIGGER IF EXISTS trg_custody_immutable ON custody_events;
-CREATE TRIGGER trg_custody_immutable
-    BEFORE UPDATE OR DELETE ON custody_events
-    FOR EACH ROW EXECUTE FUNCTION nirmol_custody_immutable();
-"""
-
-MATVIEW = """
-CREATE MATERIALIZED VIEW IF NOT EXISTS mv_daily_area_kpis AS
-SELECT
-    a.id                                            AS area_id,
-    a.name                                          AS area_name,
-    date_trunc('day', c.collected_at)::date         AS day,
-    COUNT(c.id)                                     AS collections,
-    COALESCE(SUM(c.logged_kg), 0)                   AS total_kg,
-    COUNT(DISTINCT c.house_id)                      AS houses_served
-FROM areas a
-LEFT JOIN houses h      ON h.area_id = a.id
-LEFT JOIN collections c ON c.house_id = h.id
-WHERE c.collected_at IS NOT NULL
-GROUP BY a.id, a.name, date_trunc('day', c.collected_at);
-
-CREATE UNIQUE INDEX IF NOT EXISTS uq_mv_daily_area_kpis
-    ON mv_daily_area_kpis (area_id, day);
-"""
+MATVIEW = [
+    """
+    CREATE MATERIALIZED VIEW IF NOT EXISTS mv_daily_area_kpis AS
+    SELECT
+        a.id                                            AS area_id,
+        a.name                                          AS area_name,
+        date_trunc('day', c.collected_at)::date         AS day,
+        COUNT(c.id)                                     AS collections,
+        COALESCE(SUM(c.logged_kg), 0)                   AS total_kg,
+        COUNT(DISTINCT c.house_id)                      AS houses_served
+    FROM areas a
+    LEFT JOIN houses h      ON h.area_id = a.id
+    LEFT JOIN collections c ON c.house_id = h.id
+    WHERE c.collected_at IS NOT NULL
+    GROUP BY a.id, a.name, date_trunc('day', c.collected_at)
+    """,
+    """
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_mv_daily_area_kpis
+        ON mv_daily_area_kpis (area_id, day)
+    """,
+]
 
 
 def upgrade() -> None:
@@ -116,8 +124,8 @@ def upgrade() -> None:
 
     for stmt in PARTIAL_INDEXES + BRIN_INDEXES:
         op.execute(sa.text(stmt))
-    op.execute(sa.text(IMMUTABILITY))
-    op.execute(sa.text(MATVIEW))
+    for stmt in IMMUTABILITY + MATVIEW:
+        op.execute(sa.text(stmt))
 
     # Tune autovacuum for the two high-write, append-only tables.
     op.execute(
