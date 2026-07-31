@@ -202,6 +202,24 @@ Full diagrams — system architecture, workflow, ER, AI pipeline, user flow:
 
 ---
 
+## ⚙️ Continuous integration
+
+The workflow lives at `ci/github-actions-ci.yml`. GitHub only accepts files under
+`.github/workflows/` from a token carrying the `workflow` scope, so enable it once with:
+
+```bash
+mkdir -p .github/workflows
+cp ci/github-actions-ci.yml .github/workflows/ci.yml
+git add .github/workflows/ci.yml
+git commit -m "ci: enable github actions"
+git push
+```
+
+It runs `ruff`, the full pytest suite against a real PostgreSQL service, verifies the
+migrations apply, then type-checks and builds the frontend.
+
+---
+
 ## 🧪 Tests
 
 ```bash
