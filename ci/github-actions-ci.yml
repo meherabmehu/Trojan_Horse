@@ -1,0 +1,87 @@
+# Continuous integration for Nirmol.
+#
+# To enable: copy this file to .github/workflows/ci.yml and push. It must be
+# added with a token that carries the `workflow` scope (or committed through
+# the GitHub web UI), which is why it is kept here rather than in .github/.
+#
+#   mkdir -p .github/workflows
+#   cp ci/github-actions-ci.yml .github/workflows/ci.yml
+#   git add .github/workflows/ci.yml && git commit -m "ci: enable github actions" && git push
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nirmol
+          POSTGRES_PASSWORD: nirmol
+          POSTGRES_DB: nirmol_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check app tests
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Verify migrations apply to PostgreSQL
+        env:
+          DATABASE_URL: postgresql+asyncpg://nirmol:nirmol@localhost:5432/nirmol_test
+        run: alembic upgrade head
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
