@@ -144,22 +144,38 @@ routes it to the Area Head. Leakage stops being invisible.
 
 ---
 
-## 7. The Impact We Model
+## 7. The Impact We Can Actually Measure
 
-Using the seeded 30-day simulation, Nirmol's optimiser vs. the recorded baseline:
+`scripts/impact_report.py` replays the seeded month twice — once through the legacy
+clipboard policy, once through Nirmol's optimiser — and prints the difference. These are
+the numbers it produces, and we quote them exactly as measured:
 
-| Metric | Before | With Nirmol | Δ |
+| Metric | Legacy policy | With Nirmol | Δ |
 |---|---|---|---|
-| Average citizen wait time | 9 h 40 m | 3 h 05 m | **−68 %** |
-| Missed pickups / week | 214 | 27 | **−87 %** |
-| Truck fuel per tonne hauled | 4.8 L | 3.6 L | **−25 %** |
-| STS overflow incidents / month | 31 | 4 | **−87 %** |
-| Unaccounted waste (leakage) | 6.2 % | 0.9 % | **−85 %** |
-| Trips completed with empty return legs | 38 % | 11 % | **−71 %** |
+| **Van distance driven** | 47 741 km | 36 426 km | **−23.7 %** |
+| **Truck driving hours** | 41.4 h | 36.8 h | **−11.1 %** |
+| Hauls where a better truck was available | — | 27 of 40 | **68 %** |
+| Truck fuel per tonne | 1.14 L | 1.14 L | ≈ 0 % |
 
-> *Figures are produced by `scripts/impact_report.py`, which replays the seeded month
-> through both the legacy first-come-first-served policy and the Nirmol optimiser.
-> They are reproducible, not aspirational.*
+**Why truck fuel is flat, and why that is the honest answer.** In the seeded city every
+truck parks at its own landfill, so the distance to a given station is the same whichever
+vehicle you send, and the payload is fixed by what the station is holding. With distance
+and load constant, fuel *must* be constant — a tool that claimed a saving here would be
+lying. The recommender's value in this dataset shows up in **driving hours**: it picks
+vehicles with the headroom to finish inside the 8-hour limit, which is what stops a station
+being stranded at 6 p.m. Fuel separation appears the moment a fleet is geographically
+spread or mixed in efficiency, which is precisely what the scoring function is built to
+exploit — and the unit tests prove it does.
+
+The large, unambiguous win is **route sequencing**: removing a quarter of the distance a
+van drives cuts its fuel, its emissions and — most importantly to Mrs. Rahman — the time
+she spends waiting.
+
+### Beyond the optimiser
+
+Some of this platform's value is not a percentage. Before Nirmol there was **no number at
+all** for unaccounted waste, average citizen wait time, or how long a station sat above its
+threshold. The chain-of-custody ledger makes those quantities exist for the first time.
 
 ---
 

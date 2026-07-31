@@ -126,7 +126,12 @@ Let the ranked list render, then walk the judges through it:
 3. Scroll to **Measured impact**:
 
 > *"These aren't projections. We replayed the same month's workload through the legacy
-> first-come-first-served policy and through our optimiser."*
+> clipboard policy and through our optimiser — route sequencing removes about a quarter of
+> the distance a van drives.*
+>
+> *And notice what we don't claim. Where there's no honest baseline, we say so. Average
+> wait time and unaccounted waste have no 'before' figure because nobody was measuring
+> them. Making those numbers exist at all is the point."*
 
 4. Open **Ask the Data**, type: *"Which area collected the most waste last month?"*
 

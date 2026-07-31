@@ -346,7 +346,34 @@ the Redis backplane for WebSocket fan-out.
 
 ---
 
-## 11. What we would build next
+## 11. Measuring ourselves honestly
+
+`scripts/impact_report.py` replays the recorded month under two policies and prints the
+difference. Its findings on the seeded city:
+
+| Metric | Legacy | Nirmol | Δ |
+|---|---|---|---|
+| Van distance driven | 47 741 km | 36 426 km | **−23.7%** |
+| Truck driving hours | 41.4 h | 36.8 h | **−11.1%** |
+| Truck fuel per tonne | 1.14 L | 1.14 L | ≈ 0% |
+
+**Truck fuel is flat, and we report it that way.** In this dataset every truck parks at its
+own landfill, so distance-to-station is identical whichever vehicle is chosen, and payload
+is fixed by what the station holds. Constant distance × constant load ⇒ constant fuel. Any
+claimed saving here would be manufactured. What the recommender *does* deliver in this
+scenario is a 11% reduction in driving hours by choosing vehicles with the headroom to
+finish inside the 8-hour limit — which is what prevents a station being stranded late in
+the day. Fuel separation emerges as soon as a fleet is geographically spread or mixed in
+efficiency, which the unit tests in `test_optimization.py` demonstrate directly.
+
+More broadly: Nirmol replaced a paper process, so most of its value has **no baseline to
+beat**. There was previously no number at all for average citizen wait, unaccounted waste,
+or time-above-threshold. The custody ledger makes those quantities exist for the first
+time — and a metric that exists is a metric a mayor can be held to.
+
+---
+
+## 12. What we would build next
 
 1. **IoT bin sensors over MQTT** — replace estimated fill with measured fill; the forecaster
    already accepts an arbitrary observation stream.
