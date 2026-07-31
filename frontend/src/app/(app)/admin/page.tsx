@@ -73,11 +73,13 @@ interface Impact {
   metrics: {
     label: string;
     unit: string;
-    baseline: number;
+    baseline: number | null;
     current: number;
     delta_pct: number;
     better: "higher" | "lower";
+    basis: string;
   }[];
+  note: string;
 }
 
 interface Briefing {
@@ -281,11 +283,12 @@ export default function AdminDashboard() {
             <Card>
               <CardHeader
                 title="Measured impact"
-                subtitle="Nirmol's optimiser compared against the legacy first-come-first-served policy over the same workload"
+                subtitle="Computed from recorded rows — never estimated. Metrics without a baseline simply did not exist before Nirmol."
                 icon={<Gauge className="h-4 w-4" />}
               />
-              <div className="grid gap-px surface-2 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-px surface-2 sm:grid-cols-2 xl:grid-cols-4">
                 {impact.data.metrics.map((m) => {
+                  const measurable = m.baseline !== null;
                   const good = m.better === "lower" ? m.delta_pct < 0 : m.delta_pct > 0;
                   return (
                     <div key={m.label} className="surface p-5">
@@ -297,25 +300,35 @@ export default function AdminDashboard() {
                           {num(m.current, m.unit === "%" || m.unit === "hours" ? 1 : 0)}
                         </span>
                         <span className="text-xs text-muted">{m.unit}</span>
-                        <Chip
-                          className={cn(
-                            "ml-auto",
-                            good
-                              ? "bg-brand-50 text-brand-700 ring-brand-600/20 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-400/25"
-                              : "bg-red-50 text-red-700 ring-red-600/25 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/25",
-                          )}
-                        >
-                          {m.delta_pct > 0 ? "+" : ""}
-                          {m.delta_pct.toFixed(1)}%
-                        </Chip>
+                        {measurable && (
+                          <Chip
+                            className={cn(
+                              "ml-auto",
+                              good
+                                ? "bg-brand-50 text-brand-700 ring-brand-600/20 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-400/25"
+                                : "bg-red-50 text-red-700 ring-red-600/25 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/25",
+                            )}
+                          >
+                            {m.delta_pct > 0 ? "+" : ""}
+                            {m.delta_pct.toFixed(1)}%
+                          </Chip>
+                        )}
                       </div>
-                      <p className="mt-1.5 text-[11px] text-muted">
-                        Baseline was {num(m.baseline, 1)} {m.unit}
-                      </p>
+                      {measurable ? (
+                        <p className="mt-1.5 text-[11px] text-muted">
+                          Legacy policy: {num(m.baseline, 1)} {m.unit}
+                        </p>
+                      ) : (
+                        <p className="mt-1.5 text-[11px] text-muted">No prior baseline</p>
+                      )}
+                      <p className="mt-1 text-[10px] leading-relaxed text-muted">{m.basis}</p>
                     </div>
                   );
                 })}
               </div>
+              <p className="border-t px-5 py-3 text-[11px] leading-relaxed text-muted">
+                {impact.data.note}
+              </p>
             </Card>
           ) : null}
         </>
