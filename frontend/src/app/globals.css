@@ -1,0 +1,167 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: 250 251 252;
+    --surface: 255 255 255;
+    --surface-2: 246 247 249;
+    --border: 226 230 237;
+    --text: 25 29 40;
+    --text-muted: 102 115 144;
+  }
+
+  .dark {
+    --bg: 8 11 17;
+    --surface: 17 21 30;
+    --surface-2: 23 28 39;
+    --border: 38 45 60;
+    --text: 236 238 242;
+    --text-muted: 148 160 184;
+  }
+
+  * {
+    border-color: rgb(var(--border));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: rgb(var(--bg));
+    color: rgb(var(--text));
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Visible, consistent focus for keyboard users. */
+  :focus-visible {
+    outline: 2px solid theme("colors.brand.500");
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: theme("colors.brand.200");
+    color: theme("colors.brand.950");
+  }
+
+  /* Respect the user's motion preference — an accessibility requirement. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .surface {
+    background-color: rgb(var(--surface));
+  }
+  .surface-2 {
+    background-color: rgb(var(--surface-2));
+  }
+  .text-muted {
+    color: rgb(var(--text-muted));
+  }
+
+  .card {
+    @apply surface rounded-2xl border shadow-card;
+  }
+
+  .card-hover {
+    @apply transition-all duration-200 ease-spring hover:shadow-lift hover:-translate-y-0.5;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm
+           font-semibold transition-all duration-150 ease-spring
+           disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]
+           whitespace-nowrap;
+  }
+  .btn-primary {
+    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow-glow;
+  }
+  .btn-secondary {
+    @apply btn surface-2 border text-[rgb(var(--text))] hover:border-brand-400 hover:text-brand-700
+           dark:hover:text-brand-300;
+  }
+  .btn-ghost {
+    @apply btn text-muted hover:surface-2 hover:text-[rgb(var(--text))];
+  }
+  .btn-danger {
+    @apply btn bg-signal-critical text-white hover:brightness-110;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .input {
+    @apply w-full rounded-xl border bg-transparent px-3.5 py-2.5 text-sm
+           placeholder:text-[rgb(var(--text-muted))]
+           focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20
+           transition-colors;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold
+           ring-1 ring-inset;
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden surface-2 rounded-lg;
+  }
+  .skeleton::after {
+    content: "";
+    @apply absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r
+           from-transparent via-black/[0.04] to-transparent dark:via-white/[0.05];
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border)) transparent;
+  }
+  .scroll-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--border));
+    border-radius: 999px;
+  }
+
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(28, 181, 108, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(28, 181, 108, 0.06) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+}
+
+/* Leaflet: make the map inherit the app's rounded, bordered look. */
+.leaflet-container {
+  background: rgb(var(--surface-2));
+  font-family: inherit;
+  z-index: 0;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 0.875rem;
+  box-shadow: 0 12px 32px -8px rgba(13, 16, 23, 0.24);
+}
+.leaflet-control-attribution {
+  font-size: 9px;
+  opacity: 0.6;
+}
