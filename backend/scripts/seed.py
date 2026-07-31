@@ -12,10 +12,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import math
 import random
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -33,7 +32,6 @@ from app.models import (  # noqa: E402
     CustodyEvent,
     House,
     Landfill,
-    Notification,
     PickupRequest,
     STSFillSnapshot,
     Truck,
@@ -135,7 +133,7 @@ class Seeder:
     def __init__(self, db, days: int) -> None:
         self.db = db
         self.days = days
-        self.now = datetime.now(timezone.utc)
+        self.now = datetime.now(UTC)
         self.chain_hashes: dict = {}
         self.counts: dict[str, int] = {}
         self.demo_resident: str | None = None
@@ -208,7 +206,7 @@ class Seeder:
         await self.db.flush()
 
         areas: list[Area] = []
-        for i, (name, code, lat, lng, pop) in enumerate(AREAS):
+        for name, code, lat, lng, pop in AREAS:
             area = Area(
                 name=name, code=code, center_lat=Decimal(str(lat)),
                 center_lng=Decimal(str(lng)), population=pop,
@@ -218,7 +216,7 @@ class Seeder:
         await self.db.flush()
 
         heads: list[User] = []
-        for i, area in enumerate(areas):
+        for area in areas:
             head = User(
                 email=f"areahead.{area.code.lower()}@nirmol.gov.bd",
                 password_hash=hash_password(DEMO_PASSWORD),
@@ -230,7 +228,7 @@ class Seeder:
             self.db.add(head)
             heads.append(head)
         await self.db.flush()
-        for area, head in zip(areas, heads):
+        for area, head in zip(areas, heads, strict=True):
             area.head_user_id = head.id
 
         landfills: list[Landfill] = []
@@ -244,7 +242,7 @@ class Seeder:
             landfills.append(lf)
         await self.db.flush()
 
-        for i, lf in enumerate(landfills):
+        for lf in landfills:
             mgr = User(
                 email=f"landfill.{lf.code.split('-')[1].lower()}@nirmol.gov.bd",
                 password_hash=hash_password(DEMO_PASSWORD),
@@ -446,8 +444,9 @@ class Seeder:
                     cap = float(sts.capacity_kg)
                     lf = min(
                         landfills,
-                        key=lambda l: road_distance_km(
-                            float(sts.lat), float(sts.lng), float(l.lat), float(l.lng)
+                        key=lambda site: road_distance_km(
+                            float(sts.lat), float(sts.lng),
+                            float(site.lat), float(site.lng),
                         ),
                     )
                     guard = 0
@@ -958,10 +957,29 @@ async def main(reset: bool, days: int) -> None:
     if reset:
         print("  · dropping existing schema")
         async with engine.begin() as conn:
+            # On PostgreSQL the migration adds objects that depend on these
+            # tables (a materialised view and an append-only trigger). They
+            # must go first, or DROP TABLE is refused.
+            if conn.dialect.name == "postgresql":
+                for stmt in (
+                    "DROP MATERIALIZED VIEW IF EXISTS mv_daily_area_kpis CASCADE",
+                    "DROP TRIGGER IF EXISTS trg_custody_immutable ON custody_events",
+                ):
+                    await conn.execute(text(stmt))
             await conn.run_sync(Base.metadata.drop_all)
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if reset and conn.dialect.name == "postgresql":
+            # Restore the append-only guarantee that the migration installs.
+            await conn.execute(
+                text(
+                    "CREATE OR REPLACE FUNCTION nirmol_custody_immutable() "
+                    "RETURNS trigger AS $$ BEGIN RAISE EXCEPTION "
+                    "'custody_events is append-only; % is not permitted', TG_OP; "
+                    "END; $$ LANGUAGE plpgsql"
+                )
+            )
 
     if not reset and await already_seeded():
         print("  Database already contains data — use --reset to rebuild.\n")
