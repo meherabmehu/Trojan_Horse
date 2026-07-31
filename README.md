@@ -38,6 +38,10 @@ Nirmol turns those five silos into a single real-time nervous system.
 
 You need **Python 3.11+**, **Node 18+** and **PostgreSQL 16**.
 
+> 🆕 **First time setting this up?** Follow [`docs/SETUP.md`](docs/SETUP.md) instead — it
+> is a complete step-by-step guide including installing the prerequisites on
+> Windows/macOS/Linux, getting a free AI key, and troubleshooting.
+
 ```bash
 git clone https://github.com/meherabmehu/Trojan_Horse.git
 cd Trojan_Horse
