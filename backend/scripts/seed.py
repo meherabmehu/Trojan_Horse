@@ -138,6 +138,8 @@ class Seeder:
         self.now = datetime.now(timezone.utc)
         self.chain_hashes: dict = {}
         self.counts: dict[str, int] = {}
+        self.demo_resident: str | None = None
+        self.demo_house: str | None = None
 
     def bump(self, key: str, n: int = 1) -> None:
         self.counts[key] = self.counts.get(key, 0) + n
@@ -930,6 +932,11 @@ class Seeder:
     # ------------------------------------------------------------------
     async def run(self):
         admin, areas, stations, vans, landfills, trucks, houses = await self.build_registry()
+        # Remember one resident so the summary can print a usable login.
+        first_house = houses[0]
+        owner = await self.db.get(User, first_house.owner_id)
+        self.demo_resident = owner.email if owner else None
+        self.demo_house = first_house.house_code
         await self.simulate(areas, stations, vans, landfills, trucks, houses)
         await self.live_state(stations, vans, houses, areas)
         await self.db.commit()
@@ -963,6 +970,7 @@ async def main(reset: bool, days: int) -> None:
     async with SessionLocal() as db:
         seeder = Seeder(db, days)
         await seeder.run()
+        resident = seeder.demo_resident or "(see the users table)"
 
     print("  " + "-" * 44)
     for key in sorted(seeder.counts):
@@ -976,7 +984,7 @@ async def main(reset: bool, days: int) -> None:
     STS manager ....... sts.utn.s1@nirmol.gov.bd
     Landfill manager .. landfill.mat@nirmol.gov.bd
     Van driver ........ driver1001@nirmol.gov.bd
-    Resident .......... (see the users table; any HOUSE_OWNER)
+    Resident .......... {resident}
 """)
     await engine.dispose()
 
