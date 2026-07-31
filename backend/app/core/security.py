@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import jwt
@@ -39,7 +39,7 @@ TokenType = Literal["access", "refresh"]
 
 
 def _create_token(subject: str, token_type: TokenType, expires: timedelta, **claims: Any) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload: dict[str, Any] = {
         "sub": subject,
         "type": token_type,
@@ -65,7 +65,7 @@ def create_refresh_token(user_id: uuid.UUID | str) -> tuple[str, str, datetime]:
     """Returns (raw_token, sha256_hash, expiry) — only the hash is stored."""
     expires = timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     raw = _create_token(str(user_id), "refresh", expires, nonce=secrets.token_urlsafe(16))
-    return raw, hash_token(raw), datetime.now(timezone.utc) + expires
+    return raw, hash_token(raw), datetime.now(UTC) + expires
 
 
 def hash_token(raw: str) -> str:

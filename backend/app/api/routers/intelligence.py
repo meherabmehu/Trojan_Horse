@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Query, status
@@ -21,7 +21,6 @@ from app.models.enums import (
     Severity,
     TruckStatus,
     UserRole,
-    VanStatus,
 )
 from app.models.house import House
 from app.models.intelligence import Anomaly, Complaint, Notification
@@ -105,7 +104,7 @@ async def _build_context(db: DbSession, user: User) -> dict:
             ).scalar_one_or_none()
             if active:
                 hours = (
-                    datetime.now(timezone.utc) - as_utc(active.requested_at)
+                    datetime.now(UTC) - as_utc(active.requested_at)
                 ).total_seconds() / 3600
                 ctx["active_request"] = (
                     f"{active.status}, raised {hours:.1f} hours ago, "
@@ -294,7 +293,7 @@ async def resolve_anomaly(
     a.is_resolved = True
     a.resolved_by = user.id
     a.resolution_note = payload.resolution_note
-    a.resolved_at = datetime.now(timezone.utc)
+    a.resolved_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(a)
     await hub.publish("admin", "anomaly.resolved", {"id": str(a.id)})
@@ -420,7 +419,7 @@ async def update_complaint(
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(c, field, value)
     if payload.status in (ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
-        c.resolved_at = datetime.now(timezone.utc)
+        c.resolved_at = datetime.now(UTC)
         if c.raised_by:
             await notifications.notify(
                 db,

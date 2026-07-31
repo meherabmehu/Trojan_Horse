@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -25,7 +25,7 @@ class Area(Base, TimestampMixin):
     code: Mapped[str] = mapped_column(String(16), unique=True, nullable=False, index=True)
     city: Mapped[str] = mapped_column(String(80), default="New Dhaka", nullable=False)
 
-    head_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    head_user_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL")
     )
 
@@ -33,14 +33,14 @@ class Area(Base, TimestampMixin):
     center_lng: Mapped[Decimal] = mapped_column(COORD, nullable=False)
     population: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    head: Mapped[Optional["User"]] = relationship(
+    head: Mapped[User | None] = relationship(
         "User", foreign_keys=[head_user_id], post_update=True
     )
-    members: Mapped[list["User"]] = relationship(
+    members: Mapped[list[User]] = relationship(
         "User", back_populates="area", foreign_keys="User.area_id"
     )
-    houses: Mapped[list["House"]] = relationship("House", back_populates="area")
-    stations: Mapped[list["STS"]] = relationship("STS", back_populates="area")
+    houses: Mapped[list[House]] = relationship("House", back_populates="area")
+    stations: Mapped[list[STS]] = relationship("STS", back_populates="area")
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<Area {self.code} {self.name}>"

@@ -103,6 +103,4 @@ def _may_subscribe(user: User, topic: str) -> bool:
     if topic in allowed:
         return True
     # Landfill managers may follow any station's live fill level.
-    if user.role == UserRole.LANDFILL_MANAGER and topic.startswith("sts:"):
-        return True
-    return False
+    return user.role == UserRole.LANDFILL_MANAGER and topic.startswith("sts:")

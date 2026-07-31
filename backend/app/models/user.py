@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, Float, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -27,19 +27,19 @@ class User(Base, TimestampMixin):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(160), nullable=False)
-    phone: Mapped[Optional[str]] = mapped_column(String(32))
+    phone: Mapped[str | None] = mapped_column(String(32))
     role: Mapped[UserRole] = mapped_column(
         enum_column(UserRole, "user_role"), nullable=False, index=True
     )
 
     # Scope anchors — which slice of the city this user is allowed to see.
-    area_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    area_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("areas.id", ondelete="SET NULL"), index=True
     )
-    sts_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    sts_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("sts.id", ondelete="SET NULL"), index=True
     )
-    landfill_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    landfill_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("landfills.id", ondelete="SET NULL"), index=True
     )
 
@@ -47,12 +47,12 @@ class User(Base, TimestampMixin):
     # Rolling reliability score (0-100) driven by weight-variance history.
     trust_score: Mapped[float] = mapped_column(Float, default=100.0, nullable=False)
     language: Mapped[str] = mapped_column(String(8), default="en", nullable=False)
-    avatar_seed: Mapped[Optional[str]] = mapped_column(String(64))
+    avatar_seed: Mapped[str | None] = mapped_column(String(64))
 
-    area: Mapped[Optional["Area"]] = relationship(
+    area: Mapped[Area | None] = relationship(
         "Area", foreign_keys=[area_id], back_populates="members"
     )
-    houses: Mapped[list["House"]] = relationship(
+    houses: Mapped[list[House]] = relationship(
         "House", back_populates="owner", foreign_keys="House.owner_id"
     )
 
@@ -75,7 +75,7 @@ class RefreshToken(Base):
     )
     token_hash: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    user_agent: Mapped[Optional[str]] = mapped_column(String(256))
+    user_agent: Mapped[str | None] = mapped_column(String(256))
 
     from datetime import datetime as _dt
 

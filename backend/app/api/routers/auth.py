@@ -1,7 +1,7 @@
 """Authentication endpoints: register, login, refresh, logout, profile."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import jwt
 from fastapi import APIRouter, Request, Response, status
@@ -67,7 +67,7 @@ async def register(payload: RegisterRequest, request: Request, db: DbSession) ->
         await db.execute(select(User.id).where(User.email == payload.email.lower()))
     ).scalar_one_or_none()
     if exists:
-        raise Conflict("An account with this email already exists")
+        raise Conflict("An account with this email already exists") from None
 
     role = payload.role if payload.role == UserRole.HOUSE_OWNER else UserRole.HOUSE_OWNER
 
@@ -93,9 +93,9 @@ async def login(payload: LoginRequest, request: Request, response: Response, db:
 
     # Constant-ish work regardless of whether the account exists.
     if user is None or not verify_password(payload.password, user.password_hash):
-        raise Unauthorized("Incorrect email or password")
+        raise Unauthorized("Incorrect email or password") from None
     if not user.is_active:
-        raise Unauthorized("This account has been deactivated")
+        raise Unauthorized("This account has been deactivated") from None
 
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(payload.password)
@@ -116,9 +116,9 @@ async def login(payload: LoginRequest, request: Request, response: Response, db:
 async def refresh(payload: RefreshRequest, request: Request, db: DbSession) -> TokenPair:
     """Rotating refresh with reuse detection."""
     try:
-        claims = decode_token(payload.refresh_token, expected_type="refresh")
+        decode_token(payload.refresh_token, expected_type="refresh")
     except jwt.PyJWTError:
-        raise Unauthorized("Invalid refresh token")
+        raise Unauthorized("Invalid refresh token") from None
 
     token_hash = hash_token(payload.refresh_token)
     stored = (
@@ -126,7 +126,7 @@ async def refresh(payload: RefreshRequest, request: Request, db: DbSession) -> T
     ).scalar_one_or_none()
 
     if stored is None:
-        raise Unauthorized("Refresh token not recognised")
+        raise Unauthorized("Refresh token not recognised") from None
     if stored.revoked:
         # Reuse of a rotated token => revoke the whole family.
         await db.execute(
@@ -135,13 +135,13 @@ async def refresh(payload: RefreshRequest, request: Request, db: DbSession) -> T
             .values(revoked=True)
         )
         await db.commit()
-        raise Unauthorized("Refresh token reuse detected — all sessions revoked")
-    if as_utc(stored.expires_at) < datetime.now(timezone.utc):
-        raise Unauthorized("Refresh token expired")
+        raise Unauthorized("Refresh token reuse detected — all sessions revoked") from None
+    if as_utc(stored.expires_at) < datetime.now(UTC):
+        raise Unauthorized("Refresh token expired") from None
 
     user = await db.get(User, stored.user_id)
     if user is None or not user.is_active:
-        raise Unauthorized("Account not available")
+        raise Unauthorized("Account not available") from None
 
     stored.revoked = True
     return await _issue(db, user, request)
@@ -169,7 +169,7 @@ async def me(user: CurrentUser) -> UserOut:
 @router.post("/change-password", response_model=Message)
 async def change_password(payload: PasswordChange, user: CurrentUser, db: DbSession) -> Message:
     if not verify_password(payload.current_password, user.password_hash):
-        raise Unauthorized("Current password is incorrect")
+        raise Unauthorized("Current password is incorrect") from None
     user.password_hash = hash_password(payload.new_password)
     await db.execute(
         RefreshToken.__table__.update().where(RefreshToken.user_id == user.id).values(revoked=True)

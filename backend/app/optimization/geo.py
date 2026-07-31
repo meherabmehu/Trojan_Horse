@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, time, timezone
+from datetime import UTC, datetime
 
 EARTH_RADIUS_KM = 6371.0088
 
@@ -41,7 +41,7 @@ _TRAFFIC_BY_HOUR: dict[int, float] = {
 
 
 def traffic_factor(at: datetime | None = None) -> float:
-    at = at or datetime.now(timezone.utc)
+    at = at or datetime.now(UTC)
     return _TRAFFIC_BY_HOUR.get(at.hour, 1.0)
 
 

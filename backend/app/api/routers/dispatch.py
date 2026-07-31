@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -44,9 +45,9 @@ EitherSide = Annotated[
 
 
 def _req_out(req: TruckRequest, sts: STS | None = None) -> TruckRequestOut:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    waiting = int((datetime.now(timezone.utc) - as_utc(req.requested_at)).total_seconds() / 60)
+    waiting = int((datetime.now(UTC) - as_utc(req.requested_at)).total_seconds() / 60)
     return TruckRequestOut(
         id=req.id,
         sts_id=req.sts_id,

@@ -71,7 +71,7 @@ class QueryIntent:
     confidence: float = 0.5
     source: str = "fallback"
 
-    def sanitised(self) -> "QueryIntent":
+    def sanitised(self) -> QueryIntent:
         if self.metric not in METRIC_LABELS:
             self.metric = "total_waste_kg"
         if self.dimension not in DIMENSION_LABELS:

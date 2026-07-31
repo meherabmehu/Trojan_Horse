@@ -7,7 +7,7 @@ variance flagging.
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -76,7 +76,7 @@ async def _auto_priority(db: AsyncSession, house: House) -> Priority:
     ).scalar_one_or_none()
     if last is None:
         return Priority.NORMAL
-    hours = (datetime.now(timezone.utc) - as_utc(last)).total_seconds() / 3600
+    hours = (datetime.now(UTC) - as_utc(last)).total_seconds() / 3600
     if hours > 72:
         return Priority.URGENT
     if hours > 36:
@@ -204,7 +204,7 @@ async def driver_queue(
     if not rows:
         return [], {"total_km": 0.0, "total_minutes": 0, "improvement_pct": 0.0, "deferred": 0}
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     stops = [
         Stop(
             id=req.id,
@@ -411,7 +411,7 @@ async def collect(
 
     if req:
         req.status = RequestStatus.COMPLETED
-        req.completed_at = datetime.now(timezone.utc)
+        req.completed_at = datetime.now(UTC)
         req.claimed_by_van_id = van.id
         req.claimed_by_trip_id = trip.id
         if req.claimed_at is None:
@@ -439,7 +439,7 @@ async def collect(
 
     # The house owner is told immediately — "simple and immediate".
     if house.owner_id:
-        when = collection.collected_at or datetime.now(timezone.utc)
+        when = collection.collected_at or datetime.now(UTC)
         await notifications.notify(
             db,
             user_id=house.owner_id,
@@ -557,7 +557,7 @@ async def return_to_sts(db: AsyncSession, *, van: Van, trip: VanTrip) -> VanTrip
         )
 
     trip.status = TripStatus.AWAITING_CONFIRMATION
-    trip.returned_at = datetime.now(timezone.utc)
+    trip.returned_at = datetime.now(UTC)
     van.status = VanStatus.UNLOADING
     if sts:
         van.lat, van.lng = sts.lat, sts.lng
@@ -619,7 +619,7 @@ async def confirm_trip(
 
     trip.confirmed_kg = dec(confirmed_kg)
     trip.variance_kg = dec(confirmed_kg - declared)
-    trip.confirmed_at = datetime.now(timezone.utc)
+    trip.confirmed_at = datetime.now(UTC)
     trip.is_flagged = bool(verdict.is_anomaly or manual_flag)
     trip.status = TripStatus.FLAGGED if trip.is_flagged else TripStatus.CONFIRMED
     if trip.is_flagged:

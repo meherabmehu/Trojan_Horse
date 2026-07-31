@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -65,7 +65,7 @@ async def add_to_sts(db: AsyncSession, *, sts: STS, kg: float, source: str = "")
 async def remove_from_sts(db: AsyncSession, *, sts: STS, kg: float) -> float:
     new_load = max(0.0, float(sts.current_load_kg) - kg)
     sts.current_load_kg = dec(new_load)
-    sts.last_emptied_at = datetime.now(timezone.utc)
+    sts.last_emptied_at = datetime.now(UTC)
     await snapshot(db, sts)
     await db.flush()
 
@@ -82,7 +82,7 @@ async def remove_from_sts(db: AsyncSession, *, sts: STS, kg: float) -> float:
 
 
 async def build_forecast(db: AsyncSession, sts: STS, *, hours_back: int = 24) -> Forecast:
-    since = datetime.now(timezone.utc) - timedelta(hours=hours_back)
+    since = datetime.now(UTC) - timedelta(hours=hours_back)
     rows = (
         await db.execute(
             select(STSFillSnapshot.captured_at, STSFillSnapshot.load_kg)
@@ -223,7 +223,7 @@ async def vans_board(db: AsyncSession, sts_id: uuid.UUID) -> list[dict]:
 
 
 async def waiting_houses(db: AsyncSession, sts: STS, limit: int = 50) -> list[dict]:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     rows = (
         await db.execute(
             select(PickupRequest, House)

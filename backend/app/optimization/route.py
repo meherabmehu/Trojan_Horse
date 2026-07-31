@@ -12,9 +12,10 @@ optimal for the 10-40 stop routes a van actually drives, in microseconds.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Sequence
+from typing import Any
 
 from app.models.enums import PRIORITY_WEIGHT
 from app.optimization.geo import road_distance_km, travel_time_hours
@@ -67,7 +68,7 @@ def _path_cost(order: Sequence[int], pts: list[tuple[float, float]], start: tupl
     if not order:
         return 0.0
     cost = road_distance_km(*start, *pts[order[0]])
-    for a, b in zip(order, order[1:]):
+    for a, b in zip(order, order[1:], strict=False):
         cost += road_distance_km(*pts[a], *pts[b])
     return cost
 

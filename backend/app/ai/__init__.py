@@ -7,7 +7,7 @@ from app.ai.assistant import (
     triage_complaint,
 )
 from app.ai.forecasting import FillForecaster, Forecast, Observation, forecaster, narrate_forecast
-from app.ai.nl_analytics import QueryIntent, parse_question, narrate_result
+from app.ai.nl_analytics import QueryIntent, narrate_result, parse_question
 from app.ai.orchestrator import AIResult, orchestrator
 
 __all__ = [

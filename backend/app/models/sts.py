@@ -4,10 +4,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    BigInteger,
     CheckConstraint,
     DateTime,
     Float,
@@ -49,7 +48,7 @@ class STS(Base, TimestampMixin):
     area_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("areas.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    manager_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    manager_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL")
     )
 
@@ -60,11 +59,11 @@ class STS(Base, TimestampMixin):
 
     # When fill % crosses this, a truck request becomes due.
     fill_threshold_pct: Mapped[float] = mapped_column(Float, default=80.0, nullable=False)
-    last_emptied_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    last_emptied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    area: Mapped["Area"] = relationship("Area", back_populates="stations")
-    manager: Mapped[Optional["User"]] = relationship("User", foreign_keys=[manager_id])
-    vans: Mapped[list["Van"]] = relationship("Van", back_populates="sts")
+    area: Mapped[Area] = relationship("Area", back_populates="stations")
+    manager: Mapped[User | None] = relationship("User", foreign_keys=[manager_id])
+    vans: Mapped[list[Van]] = relationship("Van", back_populates="sts")
 
     @property
     def fill_pct(self) -> float:

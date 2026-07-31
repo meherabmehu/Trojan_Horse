@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -17,7 +17,6 @@ from app.models.operations import Collection, PickupRequest, VanTrip
 from app.models.sts import STS
 from app.models.user import User
 from app.models.van import Van
-from app.schemas.common import Message
 from app.schemas.operations import (
     CollectionOut,
     CollectRequest,
@@ -40,7 +39,7 @@ StsManager = Annotated[User, Depends(require_roles(UserRole.STS_MANAGER, UserRol
 
 
 def _req_out(req: PickupRequest) -> PickupRequestOut:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     end = as_utc(req.completed_at) or now
     return PickupRequestOut(
         **{

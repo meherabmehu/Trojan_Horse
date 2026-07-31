@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
@@ -54,7 +54,7 @@ class Van(Base, TimestampMixin):
     sts_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("sts.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    driver_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    driver_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
 
@@ -65,18 +65,18 @@ class Van(Base, TimestampMixin):
     )
 
     trips_today: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    trips_date: Mapped[Optional[date]] = mapped_column(Date)
+    trips_date: Mapped[date | None] = mapped_column(Date)
 
     # Load-dependent fuel model: litres/km when empty and when fully loaded.
     fuel_per_km_empty: Mapped[float] = mapped_column(Float, default=0.14, nullable=False)
     fuel_per_km_full: Mapped[float] = mapped_column(Float, default=0.22, nullable=False)
     avg_speed_kmph: Mapped[float] = mapped_column(Float, default=18.0, nullable=False)
 
-    lat: Mapped[Optional[Decimal]] = mapped_column(COORD)
-    lng: Mapped[Optional[Decimal]] = mapped_column(COORD)
+    lat: Mapped[Decimal | None] = mapped_column(COORD)
+    lng: Mapped[Decimal | None] = mapped_column(COORD)
 
-    sts: Mapped["STS"] = relationship("STS", back_populates="vans")
-    driver: Mapped[Optional["User"]] = relationship("User", foreign_keys=[driver_id])
+    sts: Mapped[STS] = relationship("STS", back_populates="vans")
+    driver: Mapped[User | None] = relationship("User", foreign_keys=[driver_id])
 
     @property
     def available_kg(self) -> float:

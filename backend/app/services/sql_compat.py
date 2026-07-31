@@ -6,6 +6,8 @@ expression for whichever dialect is bound, so one query definition serves both.
 """
 from __future__ import annotations
 
+from datetime import UTC
+
 from sqlalchemy import Float, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,10 +46,10 @@ def as_utc(value):
     test-suite) returns naive ones. Comparing the two raises, so every
     timestamp that meets `datetime.now(timezone.utc)` passes through here.
     """
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     if value is None:
         return None
     if isinstance(value, datetime) and value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
+        return value.replace(tzinfo=UTC)
     return value

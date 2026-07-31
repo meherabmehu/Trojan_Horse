@@ -1,7 +1,7 @@
 """Fuel model, truck recommender and van route optimiser."""
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -22,12 +22,12 @@ from app.optimization.truck_selector import TruckCandidate, TruckRecommender
 
 
 def truck(**kw) -> TruckCandidate:
-    base = dict(
-        id="t", reg_number="T-1", capacity_kg=8000.0, current_load_kg=0.0,
-        hours_driven_today=0.0, hours_date=date.today(), status="IDLE",
-        fuel_per_km_empty=0.30, fuel_per_km_full=0.55, avg_speed_kmph=32.0,
-        lat=23.70, lng=90.46,
-    )
+    base = {
+        "id": "t", "reg_number": "T-1", "capacity_kg": 8000.0, "current_load_kg": 0.0,
+        "hours_driven_today": 0.0, "hours_date": date.today(), "status": "IDLE",
+        "fuel_per_km_empty": 0.30, "fuel_per_km_full": 0.55, "avg_speed_kmph": 32.0,
+        "lat": 23.70, "lng": 90.46,
+    }
     base.update(kw)
     return TruckCandidate(**base)
 
@@ -84,8 +84,8 @@ def test_road_distance_exceeds_straight_line():
 
 
 def test_rush_hour_slows_travel():
-    morning_peak = datetime(2026, 7, 31, 8, 30, tzinfo=timezone.utc)
-    small_hours = datetime(2026, 7, 31, 2, 30, tzinfo=timezone.utc)
+    morning_peak = datetime(2026, 7, 31, 8, 30, tzinfo=UTC)
+    small_hours = datetime(2026, 7, 31, 2, 30, tzinfo=UTC)
     assert traffic_factor(morning_peak) > traffic_factor(small_hours)
     assert travel_time_hours(10, 30, at=morning_peak) > travel_time_hours(
         10, 30, at=small_hours
@@ -93,7 +93,7 @@ def test_rush_hour_slows_travel():
 
 
 def test_loaded_vehicles_travel_slower():
-    at = datetime(2026, 7, 31, 12, 0, tzinfo=timezone.utc)
+    at = datetime(2026, 7, 31, 12, 0, tzinfo=UTC)
     assert travel_time_hours(10, 30, at=at, load_ratio=1.0) > travel_time_hours(
         10, 30, at=at, load_ratio=0.0
     )

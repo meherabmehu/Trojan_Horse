@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy import select, update
@@ -14,7 +14,6 @@ from app.models.enums import AnomalyType, Priority, RequestStatus, Severity
 from app.models.intelligence import Anomaly
 from app.models.operations import PickupRequest
 from app.models.sts import STS
-from app.models.user import User
 from app.services.sql_compat import as_utc
 
 logger = logging.getLogger("nirmol.scheduler")
@@ -68,7 +67,7 @@ async def sweep_overdue_requests() -> None:
     """Flag pickups that have breached the service-level target."""
     from app.ai.anomaly import detector
 
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=settings.PICKUP_SLA_HOURS)
+    cutoff = datetime.now(UTC) - timedelta(hours=settings.PICKUP_SLA_HOURS)
     async with SessionLocal() as db:
         overdue = (
             await db.execute(
@@ -82,7 +81,7 @@ async def sweep_overdue_requests() -> None:
 
         for req in overdue:
             wait_hours = (
-                datetime.now(timezone.utc) - as_utc(req.requested_at)
+                datetime.now(UTC) - as_utc(req.requested_at)
             ).total_seconds() / 3600
             req.priority = Priority.URGENT
 

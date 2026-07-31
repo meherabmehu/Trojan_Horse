@@ -16,7 +16,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -49,7 +49,7 @@ class CircuitBreaker:
     def is_open(self) -> bool:
         if self._opened_at is None:
             return False
-        if datetime.now(timezone.utc) - self._opened_at > self.reset_after:
+        if datetime.now(UTC) - self._opened_at > self.reset_after:
             self._failures = 0
             self._opened_at = None
             logger.info("ai circuit breaker half-open, retrying provider")
@@ -63,7 +63,7 @@ class CircuitBreaker:
     def record_failure(self) -> None:
         self._failures += 1
         if self._failures >= self.failure_threshold:
-            self._opened_at = datetime.now(timezone.utc)
+            self._opened_at = datetime.now(UTC)
             logger.warning("ai circuit breaker OPEN after %s failures", self._failures)
 
 

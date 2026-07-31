@@ -1,7 +1,7 @@
 """The AI layer: forecasting, anomaly detection, NL analytics, triage, fallback."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -13,7 +13,7 @@ from app.ai.orchestrator import AIOrchestrator, CircuitBreaker, _safe_json
 from app.models.enums import ComplaintCategory, Priority, Severity
 from tests.conftest import auth, login
 
-NOW = datetime(2026, 7, 31, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 7, 31, 12, 0, tzinfo=UTC)
 
 
 def series(hours: int, per_hour: float, start: float = 0.0):

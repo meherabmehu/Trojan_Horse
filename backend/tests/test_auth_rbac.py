@@ -1,8 +1,6 @@
 """Authentication and the six-role visibility fabric."""
 from __future__ import annotations
 
-import pytest
-
 from tests.conftest import PASSWORD, auth, login
 
 

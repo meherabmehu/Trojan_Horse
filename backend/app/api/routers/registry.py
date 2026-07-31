@@ -104,7 +104,7 @@ async def create_area(payload: AreaCreate, user: AdminOnly, db: DbSession) -> Ar
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise Conflict("An area with this name or code already exists")
+        raise Conflict("An area with this name or code already exists") from None
     await db.refresh(area)
     return AreaOut.model_validate(area)
 
@@ -113,7 +113,7 @@ async def create_area(payload: AreaCreate, user: AdminOnly, db: DbSession) -> Ar
 async def update_area(area_id: uuid.UUID, payload: AreaUpdate, user: AdminOnly, db: DbSession) -> AreaOut:
     area = await db.get(Area, area_id)
     if area is None:
-        raise NotFound("Area not found")
+        raise NotFound("Area not found") from None
     _apply(area, payload)
     await db.commit()
     await db.refresh(area)
@@ -124,13 +124,13 @@ async def update_area(area_id: uuid.UUID, payload: AreaUpdate, user: AdminOnly, 
 async def delete_area(area_id: uuid.UUID, user: AdminOnly, db: DbSession) -> Message:
     area = await db.get(Area, area_id)
     if area is None:
-        raise NotFound("Area not found")
+        raise NotFound("Area not found") from None
     try:
         await db.delete(area)
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise Conflict("This area still has houses or stations attached")
+        raise Conflict("This area still has houses or stations attached") from None
     return Message(message="Area removed")
 
 
@@ -159,14 +159,14 @@ async def list_houses(
 @router.post("/houses", response_model=HouseOut, status_code=status.HTTP_201_CREATED)
 async def create_house(payload: HouseCreate, user: AdminOrAreaHead, db: DbSession) -> HouseOut:
     if await db.get(Area, payload.area_id) is None:
-        raise ValidationError("The specified area does not exist")
+        raise ValidationError("The specified area does not exist") from None
     house = House(**payload.model_dump())
     db.add(house)
     try:
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise Conflict("A house with this code already exists")
+        raise Conflict("A house with this code already exists") from None
     await db.refresh(house)
     return HouseOut.model_validate(house)
 
@@ -177,7 +177,7 @@ async def update_house(
 ) -> HouseOut:
     house = await db.get(House, house_id)
     if house is None:
-        raise NotFound("House not found")
+        raise NotFound("House not found") from None
     _apply(house, payload)
     await db.commit()
     await db.refresh(house)
@@ -188,7 +188,7 @@ async def update_house(
 async def delete_house(house_id: uuid.UUID, user: AdminOnly, db: DbSession) -> Message:
     house = await db.get(House, house_id)
     if house is None:
-        raise NotFound("House not found")
+        raise NotFound("House not found") from None
     await db.delete(house)
     await db.commit()
     return Message(message="House removed")
@@ -219,14 +219,14 @@ async def list_sts(user: CurrentUser, db: DbSession, area_id: uuid.UUID | None =
 @router.post("/sts", response_model=STSOut, status_code=status.HTTP_201_CREATED)
 async def create_sts(payload: STSCreate, user: AdminOnly, db: DbSession) -> STSOut:
     if await db.get(Area, payload.area_id) is None:
-        raise ValidationError("The specified area does not exist")
+        raise ValidationError("The specified area does not exist") from None
     sts = STS(**payload.model_dump())
     db.add(sts)
     try:
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise Conflict("A station with this name or code already exists")
+        raise Conflict("A station with this name or code already exists") from None
     await db.refresh(sts)
     out = STSOut.model_validate(sts).model_dump()
     out.update(fill_pct=sts.fill_pct, available_kg=sts.available_kg)
@@ -242,9 +242,9 @@ async def update_sts(
 ) -> STSOut:
     sts = await db.get(STS, sts_id)
     if sts is None:
-        raise NotFound("Station not found")
+        raise NotFound("Station not found") from None
     if user.role == UserRole.STS_MANAGER and sts.manager_id != user.id:
-        raise Conflict("You can only update your own station")
+        raise Conflict("You can only update your own station") from None
     _apply(sts, payload)
     await db.commit()
     await db.refresh(sts)
@@ -257,13 +257,13 @@ async def update_sts(
 async def delete_sts(sts_id: uuid.UUID, user: AdminOnly, db: DbSession) -> Message:
     sts = await db.get(STS, sts_id)
     if sts is None:
-        raise NotFound("Station not found")
+        raise NotFound("Station not found") from None
     try:
         await db.delete(sts)
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise Conflict("This station still has vans assigned to it")
+        raise Conflict("This station still has vans assigned to it") from None
     return Message(message="Station removed")
 
 
@@ -310,9 +310,9 @@ async def create_van(payload: VanCreate, user: AdminOrAreaHead, db: DbSession) -
         raise ValidationError(
             "A van must belong to a valid transfer station",
             details={"field": "sts_id", "value": str(payload.sts_id)},
-        )
+        ) from None
     if payload.driver_id and await db.get(User, payload.driver_id) is None:
-        raise ValidationError("The specified driver does not exist")
+        raise ValidationError("The specified driver does not exist") from None
 
     van = Van(**payload.model_dump())
     db.add(van)
@@ -320,7 +320,7 @@ async def create_van(payload: VanCreate, user: AdminOrAreaHead, db: DbSession) -
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise Conflict("A van with this registration number already exists")
+        raise Conflict("A van with this registration number already exists") from None
     await db.refresh(van)
     return _van_out(van)
 
@@ -331,9 +331,9 @@ async def update_van(
 ) -> VanOut:
     van = await db.get(Van, van_id)
     if van is None:
-        raise NotFound("Van not found")
+        raise NotFound("Van not found") from None
     if payload.sts_id and await db.get(STS, payload.sts_id) is None:
-        raise ValidationError("A van must belong to a valid transfer station")
+        raise ValidationError("A van must belong to a valid transfer station") from None
     _apply(van, payload)
     await db.commit()
     await db.refresh(van)
@@ -344,7 +344,7 @@ async def update_van(
 async def delete_van(van_id: uuid.UUID, user: AdminOnly, db: DbSession) -> Message:
     van = await db.get(Van, van_id)
     if van is None:
-        raise NotFound("Van not found")
+        raise NotFound("Van not found") from None
     await db.delete(van)
     await db.commit()
     return Message(message="Van removed")
@@ -377,7 +377,7 @@ async def create_landfill(payload: LandfillCreate, user: AdminOnly, db: DbSessio
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise Conflict("A landfill with this name or code already exists")
+        raise Conflict("A landfill with this name or code already exists") from None
     await db.refresh(lf)
     out = LandfillOut.model_validate(lf).model_dump()
     out["fill_pct"] = lf.fill_pct
@@ -390,7 +390,7 @@ async def update_landfill(
 ) -> LandfillOut:
     lf = await db.get(Landfill, landfill_id)
     if lf is None:
-        raise NotFound("Landfill not found")
+        raise NotFound("Landfill not found") from None
     _apply(lf, payload)
     await db.commit()
     await db.refresh(lf)
@@ -448,14 +448,14 @@ async def create_truck(
         raise ValidationError(
             "A truck must belong to an existing landfill",
             details={"field": "landfill_id", "value": str(payload.landfill_id)},
-        )
+        ) from None
     truck = Truck(**payload.model_dump())
     db.add(truck)
     try:
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise Conflict("A truck with this registration number already exists")
+        raise Conflict("A truck with this registration number already exists") from None
     await db.refresh(truck)
     return _truck_out(truck)
 
@@ -469,9 +469,9 @@ async def update_truck(
 ) -> TruckOut:
     truck = await db.get(Truck, truck_id)
     if truck is None:
-        raise NotFound("Truck not found")
+        raise NotFound("Truck not found") from None
     if payload.landfill_id and await db.get(Landfill, payload.landfill_id) is None:
-        raise ValidationError("A truck must belong to an existing landfill")
+        raise ValidationError("A truck must belong to an existing landfill") from None
     _apply(truck, payload)
     await db.commit()
     await db.refresh(truck)
@@ -482,7 +482,7 @@ async def update_truck(
 async def delete_truck(truck_id: uuid.UUID, user: AdminOnly, db: DbSession) -> Message:
     truck = await db.get(Truck, truck_id)
     if truck is None:
-        raise NotFound("Truck not found")
+        raise NotFound("Truck not found") from None
     await db.delete(truck)
     await db.commit()
     return Message(message="Truck removed")
@@ -520,7 +520,7 @@ async def create_user(payload: RegisterRequest, user: AdminOnly, db: DbSession) 
         await db.execute(select(User.id).where(User.email == payload.email.lower()))
     ).scalar_one_or_none()
     if exists:
-        raise Conflict("An account with this email already exists")
+        raise Conflict("An account with this email already exists") from None
 
     new_user = User(
         email=payload.email.lower(),
@@ -544,7 +544,7 @@ async def update_user(
 ) -> UserOut:
     target = await db.get(User, user_id)
     if target is None:
-        raise NotFound("User not found")
+        raise NotFound("User not found") from None
     _apply(target, payload)
     await db.commit()
     await db.refresh(target)
@@ -555,9 +555,9 @@ async def update_user(
 async def deactivate_user(user_id: uuid.UUID, user: AdminOnly, db: DbSession) -> Message:
     target = await db.get(User, user_id)
     if target is None:
-        raise NotFound("User not found")
+        raise NotFound("User not found") from None
     if target.id == user.id:
-        raise Conflict("You cannot deactivate your own account")
+        raise Conflict("You cannot deactivate your own account") from None
     target.is_active = False
     await db.commit()
     return Message(message="Account deactivated")

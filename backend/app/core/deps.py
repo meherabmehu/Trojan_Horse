@@ -37,23 +37,23 @@ async def get_current_user(
         # Fall back to a cookie so the WebSocket handshake and SSR can auth too.
         token = request.cookies.get("nirmol_access")
     if not token:
-        raise Unauthorized("Authentication required")
+        raise Unauthorized("Authentication required") from None
 
     try:
         payload = decode_token(token, expected_type="access")
     except jwt.ExpiredSignatureError:
-        raise Unauthorized("Token expired")
+        raise Unauthorized("Token expired") from None
     except jwt.PyJWTError:
-        raise Unauthorized("Invalid token")
+        raise Unauthorized("Invalid token") from None
 
     try:
         user_id = uuid.UUID(payload["sub"])
     except (KeyError, ValueError):
-        raise Unauthorized("Malformed token subject")
+        raise Unauthorized("Malformed token subject") from None
 
     user = await db.get(User, user_id)
     if user is None or not user.is_active:
-        raise Unauthorized("Account not found or deactivated")
+        raise Unauthorized("Account not found or deactivated") from None
 
     request.state.user_id = str(user.id)
     return user

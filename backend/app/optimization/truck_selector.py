@@ -12,9 +12,10 @@ shortlist. The landfill manager always makes the final decision.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Any, Iterable
+from typing import Any
 
 from app.optimization.fuel import cost_bdt, fuel_per_tonne, round_trip_fuel
 from app.optimization.geo import road_distance_km, travel_time_hours

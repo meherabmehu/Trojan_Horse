@@ -10,9 +10,9 @@ model download, no training job, deterministic and instant.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Sequence
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 
@@ -43,7 +43,7 @@ class Forecast:
 
 def _aware(dt: datetime) -> datetime:
     """Treat a naive timestamp as UTC so arithmetic never raises."""
-    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
 
 
 def _holt_linear(values: np.ndarray, alpha: float = 0.5, beta: float = 0.3) -> tuple[float, float]:
@@ -77,7 +77,7 @@ class FillForecaster:
         threshold_pct: float = 80.0,
         now: datetime | None = None,
     ) -> Forecast:
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         capacity_kg = max(capacity_kg, 1e-6)
         fill_pct = round(current_load_kg / capacity_kg * 100, 2)
 
@@ -150,7 +150,7 @@ class FillForecaster:
         # Per-interval inflow rates, ignoring the drops caused by truck pickups.
         rates: list[float] = []
         weights: list[float] = []
-        for a, b in zip(obs, obs[1:]):
+        for a, b in zip(obs, obs[1:], strict=False):
             hours = (b.at - a.at).total_seconds() / 3600.0
             if hours <= 0.01:
                 continue

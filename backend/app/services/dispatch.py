@@ -7,9 +7,9 @@ exit at the landfill).
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.anomaly import detector, explain_anomaly
@@ -199,7 +199,7 @@ async def recommend_trucks(
         sts_lng=float(sts.lng),
         pending_kg=pending_kg,
         today=date.today(),
-        at=datetime.now(timezone.utc),
+        at=datetime.now(UTC),
         top_n=top_n,
     )
 
@@ -366,7 +366,7 @@ async def dispatch_truck(
     truck.status = TruckStatus.DISPATCHED
     if request:
         request.status = RequestStatus.CLAIMED
-        request.dispatched_at = datetime.now(timezone.utc)
+        request.dispatched_at = datetime.now(UTC)
     db.add(trip)
     await db.flush()
 
@@ -430,7 +430,7 @@ async def _advance(
 
 async def log_arrival_at_sts(db: AsyncSession, *, user: User, trip: TruckTrip) -> TruckTrip:
     await _advance(db, trip, expected=(TruckTripStatus.DISPATCHED,), new_status=TruckTripStatus.AT_STS)
-    trip.arrived_sts_at = datetime.now(timezone.utc)
+    trip.arrived_sts_at = datetime.now(UTC)
     truck = await _locked_truck(db, trip.truck_id)
     sts = await db.get(STS, trip.sts_id)
     truck.status = TruckStatus.AT_STS
@@ -469,7 +469,7 @@ async def log_loaded(
     truck.current_load_kg = dec(new_load)
     truck.status = TruckStatus.LOADING
     trip.loaded_kg = dec(float(trip.loaded_kg) + amount_kg)
-    trip.loaded_at = datetime.now(timezone.utc)
+    trip.loaded_at = datetime.now(UTC)
 
     await remove_from_sts(db, sts=sts, kg=amount_kg)
     await db.flush()
@@ -494,7 +494,7 @@ async def log_departure_from_sts(db: AsyncSession, *, user: User, trip: TruckTri
     await _advance(
         db, trip, expected=(TruckTripStatus.LOADED,), new_status=TruckTripStatus.DEPARTED_STS
     )
-    trip.departed_sts_at = datetime.now(timezone.utc)
+    trip.departed_sts_at = datetime.now(UTC)
     truck = await _locked_truck(db, trip.truck_id)
     truck.status = TruckStatus.MOVING
     await db.flush()
@@ -520,7 +520,7 @@ async def log_landfill_entry(db: AsyncSession, *, user: User, trip: TruckTrip) -
         expected=(TruckTripStatus.DEPARTED_STS, TruckTripStatus.LOADED),
         new_status=TruckTripStatus.AT_LANDFILL,
     )
-    trip.entered_landfill_at = datetime.now(timezone.utc)
+    trip.entered_landfill_at = datetime.now(UTC)
     truck = await _locked_truck(db, trip.truck_id)
     landfill = await db.get(Landfill, trip.landfill_id)
     truck.status = TruckStatus.AT_LANDFILL
@@ -557,7 +557,7 @@ async def log_received(
 
     trip.received_kg = dec(amount_kg)
     trip.variance_kg = dec(amount_kg - float(trip.loaded_kg))
-    trip.received_at = datetime.now(timezone.utc)
+    trip.received_at = datetime.now(UTC)
     landfill.current_tonnes = dec(float(landfill.current_tonnes) + amount_kg / 1000.0)
     await db.flush()
 
@@ -624,7 +624,7 @@ async def log_exit(db: AsyncSession, *, user: User, trip: TruckTrip) -> TruckTri
     await _advance(
         db, trip, expected=(TruckTripStatus.RECEIVED,), new_status=TruckTripStatus.COMPLETED
     )
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     trip.exited_landfill_at = now
 
     truck = await _locked_truck(db, trip.truck_id)
@@ -722,7 +722,7 @@ def estimate_position(trip: TruckTrip, sts: STS, landfill: Landfill) -> tuple[fl
     """Dead-reckon a truck's position for the live map. Returns (lat, lng, progress)."""
     lf = (float(landfill.lat), float(landfill.lng))
     st = (float(sts.lat), float(sts.lng))
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     if trip.status == TruckTripStatus.DISPATCHED and trip.dispatched_at:
         elapsed = (now - as_utc(trip.dispatched_at)).total_seconds() / 3600.0

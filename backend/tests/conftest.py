@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # no
 from app.core.database import Base, get_db  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Area, House, Landfill, STS, Truck, User, Van  # noqa: E402
+from app.models import STS, Area, House, Landfill, Truck, User, Van  # noqa: E402
 from app.models.enums import UserRole  # noqa: E402
 
 PASSWORD = "TestPass123"

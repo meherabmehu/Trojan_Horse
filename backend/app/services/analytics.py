@@ -5,7 +5,7 @@ Every metric here is computed from real rows — nothing is mocked.
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Select, and_, case, func, select
@@ -16,7 +16,6 @@ from app.core.config import settings
 from app.models.area import Area
 from app.models.enums import (
     RequestStatus,
-    TripStatus,
     TruckTripStatus,
     VanStatus,
 )
@@ -38,7 +37,7 @@ from app.services.sql_compat import day_of, hour_of, hours_between
 
 
 def _since(days: int) -> datetime:
-    return datetime.now(timezone.utc) - timedelta(days=days)
+    return datetime.now(UTC) - timedelta(days=days)
 
 
 # ---------------------------------------------------------------------------
@@ -80,7 +79,7 @@ async def kpi_summary(
     overdue_stmt = select(func.count(PickupRequest.id)).where(
         PickupRequest.status == RequestStatus.PENDING,
         PickupRequest.requested_at
-        < datetime.now(timezone.utc) - timedelta(hours=settings.PICKUP_SLA_HOURS),
+        < datetime.now(UTC) - timedelta(hours=settings.PICKUP_SLA_HOURS),
     )
     if area_id:
         overdue_stmt = overdue_stmt.where(PickupRequest.area_id == area_id)

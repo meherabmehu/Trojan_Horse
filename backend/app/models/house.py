@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -26,7 +26,7 @@ class House(Base, TimestampMixin):
     id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=new_uuid)
     house_code: Mapped[str] = mapped_column(String(24), unique=True, nullable=False, index=True)
 
-    owner_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
     area_id: Mapped[uuid.UUID] = mapped_column(
@@ -40,10 +40,10 @@ class House(Base, TimestampMixin):
     # Learned from history; seeds the AI priority + volume-anomaly baseline.
     avg_daily_kg: Mapped[Decimal] = mapped_column(KG, default=Decimal("4.0"), nullable=False)
 
-    owner: Mapped[Optional["User"]] = relationship(
+    owner: Mapped[User | None] = relationship(
         "User", back_populates="houses", foreign_keys=[owner_id]
     )
-    area: Mapped["Area"] = relationship("Area", back_populates="houses")
+    area: Mapped[Area] = relationship("Area", back_populates="houses")
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<House {self.house_code}>"

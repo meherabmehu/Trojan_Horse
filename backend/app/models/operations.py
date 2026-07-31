@@ -4,10 +4,8 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
 
 from sqlalchemy import (
-    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -58,7 +56,7 @@ class PickupRequest(Base, TimestampMixin):
     area_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("areas.id", ondelete="RESTRICT"), nullable=False
     )
-    sts_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    sts_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("sts.id", ondelete="SET NULL")
     )
 
@@ -75,18 +73,18 @@ class PickupRequest(Base, TimestampMixin):
         enum_column(WasteCategory, "waste_category"), default=WasteCategory.MIXED, nullable=False
     )
     est_kg: Mapped[Decimal] = mapped_column(KG, default=Decimal("0"), nullable=False)
-    note: Mapped[Optional[str]] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
 
-    claimed_by_van_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    claimed_by_van_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("vans.id", ondelete="SET NULL"), index=True
     )
-    claimed_by_trip_id: Mapped[Optional[uuid.UUID]] = mapped_column(GUID)
+    claimed_by_trip_id: Mapped[uuid.UUID | None] = mapped_column(GUID)
 
     requested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )
-    claimed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     house = relationship("House", lazy="joined", innerjoin=True)
 
@@ -111,7 +109,7 @@ class VanTrip(Base, TimestampMixin):
     van_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("vans.id", ondelete="CASCADE"), nullable=False
     )
-    driver_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    driver_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL")
     )
     sts_id: Mapped[uuid.UUID] = mapped_column(
@@ -124,10 +122,10 @@ class VanTrip(Base, TimestampMixin):
     )
 
     collected_kg: Mapped[Decimal] = mapped_column(KG, default=Decimal("0"), nullable=False)
-    confirmed_kg: Mapped[Optional[Decimal]] = mapped_column(KG)
-    variance_kg: Mapped[Optional[Decimal]] = mapped_column(KG)
+    confirmed_kg: Mapped[Decimal | None] = mapped_column(KG)
+    variance_kg: Mapped[Decimal | None] = mapped_column(KG)
     is_flagged: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    flag_reason: Mapped[Optional[str]] = mapped_column(Text)
+    flag_reason: Mapped[str | None] = mapped_column(Text)
 
     distance_km: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     fuel_litres: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
@@ -135,8 +133,8 @@ class VanTrip(Base, TimestampMixin):
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    returned_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    confirmed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     van = relationship("Van", lazy="joined")
     collections = relationship(
@@ -161,7 +159,7 @@ class Collection(Base):
     house_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("houses.id", ondelete="RESTRICT"), nullable=False
     )
-    request_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    request_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("pickup_requests.id", ondelete="SET NULL")
     )
 
@@ -169,8 +167,8 @@ class Collection(Base):
     category: Mapped[WasteCategory] = mapped_column(
         enum_column(WasteCategory, "waste_category"), default=WasteCategory.MIXED, nullable=False
     )
-    lat: Mapped[Optional[Decimal]] = mapped_column(COORD)
-    lng: Mapped[Optional[Decimal]] = mapped_column(COORD)
+    lat: Mapped[Decimal | None] = mapped_column(COORD)
+    lng: Mapped[Decimal | None] = mapped_column(COORD)
     collected_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )
@@ -195,7 +193,7 @@ class TruckRequest(Base, TimestampMixin):
     landfill_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("landfills.id", ondelete="RESTRICT"), nullable=False
     )
-    requested_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL")
     )
 
@@ -211,12 +209,12 @@ class TruckRequest(Base, TimestampMixin):
         enum_column(Priority, "request_priority"), default=Priority.NORMAL, nullable=False
     )
     auto_generated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    note: Mapped[Optional[str]] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
 
     requested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    dispatched_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     sts = relationship("STS", lazy="joined")
 
@@ -236,7 +234,7 @@ class TruckTrip(Base, TimestampMixin):
     truck_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("trucks.id", ondelete="CASCADE"), nullable=False
     )
-    truck_request_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    truck_request_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("truck_requests.id", ondelete="SET NULL")
     )
     sts_id: Mapped[uuid.UUID] = mapped_column(
@@ -245,7 +243,7 @@ class TruckTrip(Base, TimestampMixin):
     landfill_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("landfills.id", ondelete="RESTRICT"), nullable=False
     )
-    dispatched_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    dispatched_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL")
     )
 
@@ -256,8 +254,8 @@ class TruckTrip(Base, TimestampMixin):
     )
 
     loaded_kg: Mapped[Decimal] = mapped_column(KG, default=Decimal("0"), nullable=False)
-    received_kg: Mapped[Optional[Decimal]] = mapped_column(KG)
-    variance_kg: Mapped[Optional[Decimal]] = mapped_column(KG)
+    received_kg: Mapped[Decimal | None] = mapped_column(KG)
+    variance_kg: Mapped[Decimal | None] = mapped_column(KG)
     is_flagged: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     distance_km: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
@@ -268,12 +266,12 @@ class TruckTrip(Base, TimestampMixin):
     dispatched_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    arrived_sts_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    loaded_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    departed_sts_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    entered_landfill_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    received_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    exited_landfill_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    arrived_sts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    loaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    departed_sts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    entered_landfill_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    exited_landfill_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     truck = relationship("Truck", lazy="joined")
     sts = relationship("STS", lazy="joined")
@@ -298,18 +296,18 @@ class CustodyEvent(Base):
     stage: Mapped[CustodyStage] = mapped_column(
         enum_column(CustodyStage, "custody_stage"), nullable=False
     )
-    actor_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL")
     )
     entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
     entity_id: Mapped[uuid.UUID] = mapped_column(GUID, nullable=False)
 
     kg_delta: Mapped[Decimal] = mapped_column(KG, default=Decimal("0"), nullable=False)
-    lat: Mapped[Optional[Decimal]] = mapped_column(COORD)
-    lng: Mapped[Optional[Decimal]] = mapped_column(COORD)
-    payload: Mapped[Optional[dict]] = mapped_column(JSONB)
+    lat: Mapped[Decimal | None] = mapped_column(COORD)
+    lng: Mapped[Decimal | None] = mapped_column(COORD)
+    payload: Mapped[dict | None] = mapped_column(JSONB)
 
-    prev_hash: Mapped[Optional[str]] = mapped_column(String(64))
+    prev_hash: Mapped[str | None] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64), nullable=False)
 
     occurred_at: Mapped[datetime] = mapped_column(
