@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC
 
-from sqlalchemy import Float, func
+from sqlalchemy import Date, Float, cast, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -26,9 +26,14 @@ def hours_between(db: AsyncSession, later, earlier):
 
 
 def day_of(db: AsyncSession, column):
-    """Truncate a timestamp to a calendar day."""
+    """Truncate a timestamp to a calendar day.
+
+    `func.date_trunc` returns a timestamp, so it is cast to DATE explicitly.
+    The type must be a real SQLAlchemy type -- deriving it from the column
+    yields NullType and breaks DDL generation.
+    """
     if dialect_of(db) == "postgresql":
-        return func.date_trunc("day", column).cast(func.date(column).type)
+        return cast(func.date_trunc("day", column), Date)
     return func.date(column)
 
 
