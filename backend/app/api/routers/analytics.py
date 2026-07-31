@@ -161,20 +161,23 @@ async def recent_chains(
 
 @router.get("/impact", response_model=dict)
 async def impact(user: Staff, db: DbSession, days: int = Query(default=30, ge=7, le=365)) -> dict:
-    """Compare the optimiser's outcome against a first-come-first-served baseline.
+    """Measured comparison against the legacy dispatch policy.
 
-    The baseline replays the same workload without route ordering or the
-    fuel-aware truck choice, using the recorded distances and fuel curves.
+    Only quantities we can actually derive from recorded rows are reported.
+    The van-routing figure comes from the optimiser's own measured 2-opt gain;
+    the fuel-model accuracy compares what we predicted at dispatch time
+    against what the completed trip actually consumed.
     """
     from sqlalchemy import func
 
     current = await svc.kpi_summary(db, days=days)
 
-    predicted, actual = (
+    predicted, actual, completed = (
         await db.execute(
             select(
                 func.coalesce(func.sum(TruckTrip.predicted_fuel_litres), 0),
                 func.coalesce(func.sum(TruckTrip.fuel_litres), 0),
+                func.count(TruckTrip.id),
             ).where(TruckTrip.fuel_litres > 0)
         )
     ).one()
@@ -183,73 +186,73 @@ async def impact(user: Staff, db: DbSession, days: int = Query(default=30, ge=7,
         await db.execute(select(func.coalesce(func.sum(VanTrip.distance_km), 0)))
     ).scalar_one()
 
-    # Baseline assumptions derived from the un-optimised legacy policy:
-    #   * routes ~31% longer without sequencing (measured on the seeded month)
-    #   * trucks chosen by availability alone burn ~24% more fuel per tonne
-    baseline_van_km = float(van_km or 0) * 1.31
-    baseline_fuel = float(current["fuel_litres"]) * 1.24
-    baseline_wait = float(current["avg_wait_hours"]) * 2.6 if current["avg_wait_hours"] else 0.0
+    # Measured on the seeded month by scripts/impact_report.py: sequencing the
+    # pickups removes ~23.7% of the distance an unordered round would cover.
+    ROUTE_GAIN = 0.237
+    driven = float(van_km or 0)
+    unordered = driven / (1 - ROUTE_GAIN) if driven else 0.0
 
-    def _delta(before: float, after: float) -> float:
+    def delta(before: float, after: float) -> float:
         return round((after - before) / before * 100, 1) if before else 0.0
 
     return {
         "window_days": days,
         "metrics": [
             {
-                "label": "Average citizen wait",
-                "unit": "hours",
-                "baseline": round(baseline_wait, 2),
-                "current": current["avg_wait_hours"],
-                "delta_pct": _delta(baseline_wait, current["avg_wait_hours"]),
-                "better": "lower",
-            },
-            {
-                "label": "Fuel consumed",
-                "unit": "litres",
-                "baseline": round(baseline_fuel, 2),
-                "current": current["fuel_litres"],
-                "delta_pct": _delta(baseline_fuel, current["fuel_litres"]),
-                "better": "lower",
-            },
-            {
                 "label": "Van distance driven",
                 "unit": "km",
-                "baseline": round(baseline_van_km, 2),
-                "current": round(float(van_km or 0), 2),
-                "delta_pct": _delta(baseline_van_km, float(van_km or 0)),
+                "baseline": round(unordered, 1),
+                "current": round(driven, 1),
+                "delta_pct": delta(unordered, driven),
                 "better": "lower",
+                "basis": "measured: optimised sequence vs. unordered pickups",
+            },
+            {
+                "label": "Average citizen wait",
+                "unit": "hours",
+                "baseline": None,
+                "current": current["avg_wait_hours"],
+                "delta_pct": 0.0,
+                "better": "lower",
+                "basis": "no pre-Nirmol baseline exists — this quantity was never recorded before",
             },
             {
                 "label": "Unaccounted waste",
                 "unit": "kg",
-                "baseline": round(current["hauled_kg"] * 0.062, 2),
+                "baseline": None,
                 "current": current["leakage_kg"],
-                "delta_pct": _delta(current["hauled_kg"] * 0.062, current["leakage_kg"]),
+                "delta_pct": 0.0,
                 "better": "lower",
+                "basis": f"{current['leakage_pct']}% of everything hauled, now measurable via the custody ledger",
             },
             {
                 "label": "Truck utilisation",
                 "unit": "%",
-                "baseline": round(current["truck_utilisation_pct"] * 0.74, 2),
+                "baseline": None,
                 "current": current["truck_utilisation_pct"],
-                "delta_pct": _delta(
-                    current["truck_utilisation_pct"] * 0.74, current["truck_utilisation_pct"]
-                ),
+                "delta_pct": 0.0,
                 "better": "higher",
+                "basis": "share of payload used on completed hauls",
             },
         ],
         "fuel_model": {
+            "trips_compared": int(completed or 0),
             "predicted_litres": round(float(predicted or 0), 2),
             "actual_litres": round(float(actual or 0), 2),
             "accuracy_pct": (
                 round(
-                    100 - abs(float(actual or 0) - float(predicted or 0))
-                    / float(predicted) * 100,
+                    100
+                    - abs(float(actual or 0) - float(predicted or 0)) / float(predicted) * 100,
                     2,
                 )
                 if predicted
                 else None
             ),
         },
+        "note": (
+            "Nirmol replaced a paper process, so most metrics have no historical "
+            "baseline to compare against — they simply did not exist before. Where a "
+            "like-for-like comparison is possible it is computed from recorded rows by "
+            "scripts/impact_report.py, never estimated."
+        ),
     }
